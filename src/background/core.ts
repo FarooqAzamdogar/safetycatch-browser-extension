@@ -13,7 +13,7 @@
 
 import type { SecretsVerdict, Verdict } from 'safetycatch-engine';
 import { addTrust, findTrust, normalizePattern, removeTrust, TRUST_DURATIONS, type TrustEntry } from '../shared/allowlist.ts';
-import { asAuthFlow, decideAiPaste, decideAuth, decideDownload, decideLogin, decideLure, decidePaste } from '../shared/decisions.ts';
+import { asAuthFlow, decideAiPaste, decideAuth, decideDownload, decideLogin, decideLure, decidePaste, decideSupportScam } from '../shared/decisions.ts';
 import { downloadName, opsForChoice, sanitizePending, type DownloadOp, type PendingDownload } from '../shared/downloads.ts';
 import { addEntry, HISTORY_KEY, makeEntry, sanitizeHistory, type HistoryAction, type HistoryEntry } from '../shared/history.ts';
 import { localeDir, localeFolder, makeTranslate, parseMessages, pickLocale, type Catalog, type Translate, type UiLocale } from '../shared/i18n.ts';
@@ -23,7 +23,7 @@ import type { ModuleId } from '../shared/modules.ts';
 import * as nav from '../shared/navchain.ts';
 import { isPlatformHint } from '../shared/platform-hints.ts';
 import { looksRunnable } from '../shared/prefilter.ts';
-import type { AskPush, AuthReply, ClipboardReply, ContentRequest, LoginReply, PageReply, PageRequest, SecretsReply, ShowPush } from '../shared/protocol.ts';
+import type { AskPush, AuthReply, ClipboardReply, ContentRequest, LoginReply, PageReply, PageRequest, SecretsReply, ShowPush, SupportReply } from '../shared/protocol.ts';
 import { importSettings, sanitizeSettings, SETTINGS_KEY, type Settings } from '../shared/settings.ts';
 import { hostOf, isHttpUrl, originPath } from '../shared/sites.ts';
 import * as models from './models.ts';
@@ -284,7 +284,7 @@ export function createCore(deps: CoreDeps) {
     }).catch(() => undefined);
   }
 
-  const ackKey = (sender: Sender, scope: 'auth' | 'login'): string => `${sender.tabId}|${scope}|${(scope === 'auth' ? originPath(sender.tabUrl) : hostOf(sender.tabUrl)) ?? ''}`;
+  const ackKey = (sender: Sender, scope: 'auth' | 'login' | 'support'): string => `${sender.tabId}|${scope}|${(scope === 'auth' ? originPath(sender.tabUrl) : hostOf(sender.tabUrl)) ?? ''}`;
 
   // ------------------------------------------------------------------ checks asked for by content scripts
 
@@ -403,6 +403,22 @@ export function createCore(deps: CoreDeps) {
     return { ui, model };
   }
 
+  async function checkSupport(req: Extract<ContentRequest, { type: 'check-support' }>, sender: Sender): Promise<SupportReply> {
+    const settings = await getSettings();
+    const url = sender.tabUrl;
+    if (!settings.modules.supportScam || !isHttpUrl(url) || isTrusted(settings, url)) return { ui: 'none' };
+    const page = safe(() => engine.analyzePageText(req.pageText, { url }));
+    if (!page) return { ui: 'none' };
+    const isSupportScam = page.findings.some((f) => f.ruleId === 'page.combo.support-scam');
+    let ui = decideSupportScam(levelOf(page), isSupportScam, req.trapped);
+    if (ui === 'none') return { ui };
+    if (ui === 'interstitial' && (await isAcked(ackKey(sender, 'support')))) ui = 'banner';
+    const c = await context();
+    const model = models.supportModel(c, localized(page, c.locale), ui === 'interstitial', req.trapped);
+    void record(url, 'supportScam', model.level, model.ruleIds, 'warned');
+    return { ui, model };
+  }
+
   async function checkSecrets(req: Extract<ContentRequest, { type: 'check-secrets' }>, sender: Sender): Promise<SecretsReply> {
     const settings = await getSettings();
     if (!settings.modules.aiPaste || isTrusted(settings, sender.tabUrl)) return { action: 'allow' };
@@ -428,6 +444,8 @@ export function createCore(deps: CoreDeps) {
         return checkAuth(req, sender);
       case 'check-page':
         return checkPage(req, sender);
+      case 'check-support':
+        return checkSupport(req, sender);
       case 'check-secrets':
         return checkSecrets(req, sender);
       case 'report':

@@ -88,7 +88,7 @@ The notice appears only on platform host names (shared AI chats, site builders, 
 ## 7. Popup and options
 
 1. Click the shield icon on any ordinary site.
-   - Expected: "Protection is on for <site>", six switches, "Trust this site", recent warnings from the steps above (site name, kind, level, time; never the copied text).
+   - Expected: "Protection is on for <site>", seven switches, "Trust this site", recent warnings from the steps above (site name, kind, level, time; never the copied text).
 2. Hold **Hold to trust <site>** with "1 hour" selected. Repeat a test from section 1 on that site.
    - Expected: no warning while trusted. The popup says until when. **Stop trusting this site** restores protection.
 3. Options page: switch a protection off and on; add `*.com` as a trusted site (refused); add `example.org` (accepted, listed with its end date, removable); export settings, change something, import the file (the change is undone).
@@ -122,3 +122,14 @@ Browser and version, operating system, which sections passed, and for any failur
 4. Open the browser's extensions page, then SafetyCatch's details: the "Manage your apps, extensions, and themes" permission is **not** listed (it was given back).
 5. Chrome and Edge only: **Show in the browser** opens that extension's page. In Firefox the button is not shown.
 6. Switch the language to Urdu or Arabic and run the check again: the list reads right to left and the reasons are translated.
+
+## Fake support alert
+
+The automated test cannot do this part: headless browsers refuse full screen.
+
+1. Run `pnpm run serve` and open the test page `fake-support.html`. Expected within two seconds: a banner "This alert is fake. Do not call the number". The page stays usable.
+2. Press **Scan now** on the page. It goes into full screen. Expected at once: the page leaves full screen and a full-page warning covers it, with the line that SafetyCatch took the page out of full screen, "What to do" and the buttons **Leave this page** and **Hold: I know this page and trust it**.
+3. Press **Leave this page**: the tab goes to a blank page or closes.
+4. Open the page again, press **Scan now**, then hold the second button. Expected: the warning closes and is not shown again on this site in this tab (only the banner).
+5. Switch "Fake support alert warning" off in the popup and reload: no banner and no warning.
+6. Open a real support page of a security vendor that shows a phone number. Expected: no banner. If one appears, report the page address as a false alarm.

@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { analyzeAuthFlow, analyzeCommand, analyzePageText, analyzeUrl, DEVICE_CODE_ENDPOINTS, OAUTH_ENDPOINTS, PLATFORMS, scanSecrets } from 'safetycatch-engine';
 import { engineTablesSource, TABLES_FILE } from '../scripts/engine-tables.ts';
 import { isPlatformHint } from '../src/shared/platform-hints.ts';
-import { hasInstructionHint, isAuthUrlCandidate, looksRunnable, mightHoldSecret, needsCommandCheck } from '../src/shared/prefilter.ts';
+import { hasInstructionHint, hasScareHint, isAuthUrlCandidate, looksRunnable, mightHoldSecret, needsCommandCheck } from '../src/shared/prefilter.ts';
 import { formatSitePattern, hostOf, isHttpUrl, matchesSite, originPath, parseSitePattern } from '../src/shared/sites.ts';
 import { DEFAULT_AI_SITES } from '../src/shared/settings.ts';
 import { arm, clickFixSample, fakeToken, harmlessLure } from './helpers.ts';
@@ -218,4 +218,13 @@ test('sites: URL helpers accept web addresses only', () => {
   assert.equal(hostOf('http://'), null);
   assert.equal(originPath('https://example.com/a/b?code=1#frag'), 'https://example.com/a/b');
   assert.equal(originPath('data:text/html,hi'), null);
+});
+
+test('scare hint: needs both a scare word and something like a phone number', () => {
+  assert.equal(hasScareHint('Your computer has been locked. Call +1 (888) 555-0100'), true);
+  assert.equal(hasScareHint('Votre ordinateur est bloqué. Appelez le 01 55 55 01 00'), true);
+  assert.equal(hasScareHint('Your computer has been locked.'), false);
+  assert.equal(hasScareHint('Order pizza: 1-888-555-0100'), false);
+  assert.equal(hasScareHint('Welcome to my recipe blog. Today we bake bread.'), false);
+  assert.equal(hasScareHint(undefined), false);
 });

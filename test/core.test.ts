@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import type { StateReply } from '../src/background/core.ts';
 import { HISTORY_KEY, type HistoryEntry } from '../src/shared/history.ts';
 import { parseModel, type WarningModel } from '../src/shared/model.ts';
-import type { AuthReply, ClipboardReply, LoginReply, PageReply, SecretsReply } from '../src/shared/protocol.ts';
+import type { AuthReply, ClipboardReply, LoginReply, PageReply, SecretsReply, SupportReply } from '../src/shared/protocol.ts';
 import { SETTINGS_KEY } from '../src/shared/settings.ts';
 import { clickFixSample, fakeToken, from, harmlessLure, harness, LURE_PAGE_TEXT, realEngine } from './helpers.ts';
 
@@ -602,4 +602,52 @@ test('AI paste: the redacted copy hides the key but leaves an e-mail address rea
   assert.equal(r.action, 'prompt');
   assert.ok(r.redacted?.includes('sam@example.com'), r.redacted);
   assert.ok(!r.redacted?.includes(token));
+});
+
+const SUPPORT_SCAM_TEXT = 'Windows Defender Security Center. Trojan spyware alert - error code #0x80072ee7. Your computer has been locked. Do not close this window or restart your computer. Call Windows Support now: +1 (888) 555-0100';
+
+test('fake support alert: a banner on the page, a full-page warning once the page has taken over the screen', async () => {
+  const h = harness();
+  const sender = from('https://pc-alert.example/warning');
+  const calm = (await h.core.handleContent({ type: 'check-support', pageText: SUPPORT_SCAM_TEXT, trapped: false }, sender)) as SupportReply;
+  assert.equal(calm.ui, 'banner');
+  const banner = model(calm.model);
+  assert.equal(banner.title, 'This alert is fake. Do not call the number');
+  assert.equal(banner.layout, 'banner');
+  assert.equal(banner.module, 'supportScam');
+
+  const trapped = (await h.core.handleContent({ type: 'check-support', pageText: SUPPORT_SCAM_TEXT, trapped: true }, sender)) as SupportReply;
+  assert.equal(trapped.ui, 'interstitial');
+  const page = model(trapped.model);
+  assert.equal(page.layout, 'page');
+  assert.ok(page.lead.some((l) => l.includes('out of full screen')));
+  assert.ok(allText(page).includes('Do not call the number'));
+  assert.deepEqual(page.buttons.map((b) => [b.id, b.style]), [['leave', 'primary'], ['continue', 'hold']]);
+  assert.ok(page.ruleIds.includes('page.combo.support-scam'));
+  assert.equal(allText(page).includes('555-0100'), false, 'the scam phone number is not repeated in the warning');
+
+  const entries = await history(h);
+  assert.ok(entries.some((e) => e.m === 'supportScam'), 'the warning is in the recent list');
+
+  // After "I know this page", the same site gets the banner only.
+  await h.core.handleContent({ type: 'ack', scope: 'support' }, sender);
+  assert.equal(((await h.core.handleContent({ type: 'check-support', pageText: SUPPORT_SCAM_TEXT, trapped: true }, sender)) as SupportReply).ui, 'banner');
+});
+
+test('fake support alert: honest pages, articles, trusted sites and a switched-off protection get nothing', async () => {
+  const h = harness();
+  const sender = from('https://help.example/contact');
+  const none = async (pageText: string, trapped = true): Promise<void> => assert.deepEqual(await h.core.handleContent({ type: 'check-support', pageText, trapped }, sender), { ui: 'none' }, pageText.slice(0, 60));
+  await none('Contact support at 1-888-555-0100 for billing questions. Our lines are open 9 to 5.');
+  await none('If your computer is infected, call our support line at 1-888-555-0100 and we will help you clean it.');
+  await none('Your computer has been locked by your administrator.');
+  await none('Watching a film in full screen. Call 1-888-555-0100 to order pizza.');
+  assert.deepEqual(await h.core.handleContent({ type: 'check-support', pageText: SUPPORT_SCAM_TEXT, trapped: true }, from('chrome://newtab/')), { ui: 'none' });
+
+  await h.core.handlePage({ type: 'add-trust', pattern: 'pc-alert.example', duration: 'hour' });
+  assert.deepEqual(await h.core.handleContent({ type: 'check-support', pageText: SUPPORT_SCAM_TEXT, trapped: true }, from('https://pc-alert.example/')), { ui: 'none' });
+
+  const off = harness();
+  await off.core.handlePage({ type: 'set-module', module: 'supportScam', enabled: false });
+  assert.deepEqual(await off.core.handleContent({ type: 'check-support', pageText: SUPPORT_SCAM_TEXT, trapped: true }, from('https://pc-alert.example/')), { ui: 'none' });
 });

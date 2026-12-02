@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { copyCandidates, MAX_CANDIDATES, newCopyContext } from '../src/shared/copytrack.ts';
-import { asAuthFlow, decideAiPaste, decideAuth, decideDownload, decideLogin, decideLure, decidePaste, type PasteInput } from '../src/shared/decisions.ts';
+import { asAuthFlow, decideAiPaste, decideAuth, decideDownload, decideLogin, decideLure, decidePaste, decideSupportScam, type PasteInput } from '../src/shared/decisions.ts';
 import { LEVELS } from '../src/shared/levels.ts';
 import { groupScopes, isBasicScope, parseScopes } from '../src/shared/scopes.ts';
 
@@ -258,4 +258,13 @@ test('scopes: grouped by category, most serious first, basic sign-in scopes last
 test('scopes: basic sign-in scopes are recognised', () => {
   for (const s of ['openid', 'email', 'profile', 'User.Read', 'https://www.googleapis.com/auth/userinfo.email', 'read:user', 'identify']) assert.equal(isBasicScope(s), true, s);
   for (const s of ['Mail.Read', 'repo', 'https://mail.google.com/', 'Files.ReadWrite.All']) assert.equal(isBasicScope(s), false, s);
+});
+
+test('fake support alert: only the full pattern counts; the full-page warning needs a page that took over the screen', () => {
+  assert.equal(decideSupportScam('high', true, false), 'banner');
+  assert.equal(decideSupportScam('critical', true, true), 'interstitial');
+  assert.equal(decideSupportScam('high', false, true), 'none');
+  // An article about the scam is capped at medium by the engine.
+  assert.equal(decideSupportScam('medium', true, true), 'none');
+  assert.equal(decideSupportScam('unknown', true, true), 'none');
 });

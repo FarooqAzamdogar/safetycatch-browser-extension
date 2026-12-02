@@ -239,6 +239,34 @@ export function authModel(c: ModelContext, info: AuthInfo): WarningModel {
   return model;
 }
 
+/**
+ * Fake "your computer is locked, call this number" page. `blocking`: the page had taken over the
+ * screen, so the warning covers it; `freed`: the content script took it out of full screen.
+ */
+export function supportModel(c: ModelContext, page: Verdict, blocking: boolean, freed: boolean): WarningModel {
+  const lead = [c.t('support_lead')];
+  if (blocking && freed) lead.push(c.t('support_freed'));
+  const model: WarningModel = {
+    ...base(c, 'supportScam', maxOf('high', page.level)),
+    kind: blocking ? 'support' : 'support-banner',
+    layout: blocking ? 'page' : 'banner',
+    title: c.t('support_title'),
+    lead,
+    sections: blocking
+      ? sections({ title: c.t('what_to_do'), items: page.advice.slice(0, 3) }, { title: c.t('why_title'), items: reasons(page, 3) })
+      : sections({ title: '', items: page.advice.slice(0, 1) }),
+    buttons: blocking
+      ? [
+          { id: 'leave', label: c.t('btn_leave'), style: 'primary' },
+          { id: 'continue', label: c.t('support_continue_hold'), style: 'hold' },
+        ]
+      : [{ id: 'ok', label: c.t('btn_got_it'), style: 'primary' }],
+    ruleIds: ruleIdsOf(page),
+  };
+  if (blocking) model.friction = friction(c);
+  return model;
+}
+
 /** Notice on a publish-anything platform that shows paste or download instructions. */
 export function lureModel(c: ModelContext, platform: string, page: Verdict | null, strong: boolean): WarningModel {
   return {

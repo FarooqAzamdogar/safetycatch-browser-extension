@@ -113,6 +113,18 @@ export function decideLure(isPlatform: boolean, page: CheckedLevel, hasInstructi
   return hasInstructions ? 'notice' : 'none';
 }
 
+export type SupportUi = 'none' | 'banner' | 'interstitial';
+
+/**
+ * Fake "your computer is locked, call this number" page. Only the engine's full pattern counts
+ * (scare claim plus a number to call, not capped as an article). A page that has also taken
+ * over the screen (full screen or pointer lock) gets the full-page warning.
+ */
+export function decideSupportScam(page: CheckedLevel, isSupportScam: boolean, trapped: boolean): SupportUi {
+  if (!isSupportScam || !atLeast(page, 'high')) return 'none';
+  return trapped ? 'interstitial' : 'banner';
+}
+
 export type AiPasteAction = 'allow' | 'prompt' | 'unchecked';
 
 /** Pasting into an AI chat: stop for medium or worse (keys, passwords, card and ID numbers), not for low (emails, phones). */

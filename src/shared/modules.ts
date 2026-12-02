@@ -1,8 +1,8 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-/** The six protections. Each can be switched off on its own. */
-export const MODULE_IDS = ['pasteGuard', 'authFlow', 'lookalike', 'platformLure', 'aiPaste', 'downloads'] as const;
+/** The seven protections. Each can be switched off on its own. */
+export const MODULE_IDS = ['pasteGuard', 'authFlow', 'lookalike', 'platformLure', 'aiPaste', 'downloads', 'supportScam'] as const;
 
 export type ModuleId = (typeof MODULE_IDS)[number];
 

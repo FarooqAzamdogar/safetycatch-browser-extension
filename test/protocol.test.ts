@@ -36,6 +36,10 @@ test('content requests: login, auth, page, secrets, ack and leave', () => {
   assert.deepEqual(parseContentRequest({ type: 'check-page', pageText: 'abc' }), { type: 'check-page', pageText: 'abc' });
   assert.deepEqual(parseContentRequest({ type: 'check-secrets', text: 'abc' }), { type: 'check-secrets', text: 'abc' });
   assert.deepEqual(parseContentRequest({ type: 'ack', scope: 'auth' }), { type: 'ack', scope: 'auth' });
+  assert.deepEqual(parseContentRequest({ type: 'ack', scope: 'support' }), { type: 'ack', scope: 'support' });
+  assert.deepEqual(parseContentRequest({ type: 'check-support', pageText: 'abc', trapped: true }), { type: 'check-support', pageText: 'abc', trapped: true });
+  assert.deepEqual(parseContentRequest({ type: 'check-support', pageText: 'abc', trapped: 'yes' }), { type: 'check-support', pageText: 'abc', trapped: false });
+  assert.equal(parseContentRequest({ type: 'check-support', trapped: true }), null);
   assert.deepEqual(parseContentRequest({ type: 'leave', anything: true }), { type: 'leave' });
 });
 

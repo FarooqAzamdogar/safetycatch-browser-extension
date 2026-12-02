@@ -9,7 +9,7 @@
  * (the service worker checks the sender, see background/service-worker.ts).
  */
 
-import { PASTE_SOURCES, type AiPasteAction, type LoginUi, type LureUi, type PasteAction, type PasteSource } from './decisions.ts';
+import { PASTE_SOURCES, type AiPasteAction, type LoginUi, type LureUi, type PasteAction, type PasteSource, type SupportUi } from './decisions.ts';
 import { cleanRuleIds, isHistoryAction, type HistoryAction } from './history.ts';
 import { isLevel, type RiskLevel } from './levels.ts';
 import { isModuleId, type ModuleId } from './modules.ts';
@@ -30,9 +30,11 @@ export type ContentRequest =
   | { type: 'check-login'; title: string; pageText: string; referrer: string }
   | { type: 'check-auth'; referrer: string }
   | { type: 'check-page'; pageText: string }
+  /** Fake support alert check. `trapped`: the page is in full screen or holds the pointer. */
+  | { type: 'check-support'; pageText: string; trapped: boolean }
   | { type: 'check-secrets'; text: string }
   | { type: 'report'; module: ModuleId; action: HistoryAction; level: RiskLevel; ruleIds: string[] }
-  | { type: 'ack'; scope: 'auth' | 'login' }
+  | { type: 'ack'; scope: 'auth' | 'login' | 'support' }
   | { type: 'leave' }
   /** From a sub-frame (which has no warning UI of its own): show this warning in the top frame and return the button pressed. */
   | { type: 'ask-top'; model: unknown }
@@ -76,6 +78,10 @@ export interface PageReply {
   ui: LureUi;
   model?: unknown;
 }
+export interface SupportReply {
+  ui: SupportUi;
+  model?: unknown;
+}
 export interface SecretsReply {
   action: AiPasteAction;
   redacted?: string;
@@ -115,6 +121,9 @@ export function parseContentRequest(raw: unknown): ContentRequest | null {
     case 'check-page':
       if (typeof r['pageText'] !== 'string') return null;
       return { type: 'check-page', pageText: clip(r['pageText'], LIMITS.pageText) };
+    case 'check-support':
+      if (typeof r['pageText'] !== 'string') return null;
+      return { type: 'check-support', pageText: clip(r['pageText'], LIMITS.pageText), trapped: r['trapped'] === true };
     case 'check-secrets':
       if (typeof r['text'] !== 'string') return null;
       return { type: 'check-secrets', text: clip(r['text'], LIMITS.text) };
@@ -122,7 +131,7 @@ export function parseContentRequest(raw: unknown): ContentRequest | null {
       if (!isModuleId(r['module']) || !isHistoryAction(r['action']) || !isLevel(r['level'])) return null;
       return { type: 'report', module: r['module'], action: r['action'], level: r['level'], ruleIds: cleanRuleIds(r['ruleIds']) };
     case 'ack':
-      return r['scope'] === 'auth' || r['scope'] === 'login' ? { type: 'ack', scope: r['scope'] } : null;
+      return r['scope'] === 'auth' || r['scope'] === 'login' || r['scope'] === 'support' ? { type: 'ack', scope: r['scope'] } : null;
     case 'leave':
       return { type: 'leave' };
     case 'ask-top':
@@ -167,7 +176,7 @@ export function parsePageRequest(raw: unknown): PageRequest | null {
 }
 
 /** Names of the request types a content script may send. Everything else needs an extension page as sender. */
-export const CONTENT_TYPES: readonly string[] = ['check-clipboard', 'check-login', 'check-auth', 'check-page', 'check-secrets', 'report', 'ack', 'leave', 'ask-top', 'show-top'];
+export const CONTENT_TYPES: readonly string[] = ['check-clipboard', 'check-login', 'check-auth', 'check-page', 'check-support', 'check-secrets', 'report', 'ack', 'leave', 'ask-top', 'show-top'];
 
 export function isContentType(raw: unknown): boolean {
   return typeof raw === 'object' && raw !== null && CONTENT_TYPES.includes((raw as Record<string, unknown>)['type'] as string);

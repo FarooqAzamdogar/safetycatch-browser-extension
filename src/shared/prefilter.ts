@@ -130,3 +130,14 @@ const INSTRUCTION_HINT_RE =
 export function hasInstructionHint(text: unknown): boolean {
   return typeof text === 'string' && INSTRUCTION_HINT_RE.test(clip(text, MAX_SCAN));
 }
+
+const SCARE_HINT_RE =
+  /virus|trojan|spyware|malware|infect|locked|blocked|defender|security (?:alert|warning)|error (?:code )?#|bloquead|infectad|bloqué|infecté|verrouillé|gesperrt|infiziert|bloccato|terinfeksi|diblokir|dikunci|ウイルス|ロック/i;
+const PHONE_HINT_RE = /\+?\(?\d[\d ().-]{7,16}\d/;
+
+/** Does page text hold both a scare word and something like a phone number? Cheap gate before the fake-support check. */
+export function hasScareHint(text: unknown): boolean {
+  if (typeof text !== 'string') return false;
+  const t = clip(text, MAX_SCAN);
+  return PHONE_HINT_RE.test(t) && SCARE_HINT_RE.test(t);
+}

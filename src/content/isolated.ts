@@ -24,8 +24,8 @@ import type { RiskLevel } from '../shared/levels.ts';
 import { parseModel, type WarningModel } from '../shared/model.ts';
 import type { ModuleId } from '../shared/modules.ts';
 import { isPlatformHint } from '../shared/platform-hints.ts';
-import { hasInstructionHint, isAuthUrlCandidate, looksRunnable, mightHoldSecret, needsCommandCheck } from '../shared/prefilter.ts';
-import { LIMITS, type AuthReply, type ClipboardReply, type ContentRequest, type LoginReply, type PageReply, type SecretsReply } from '../shared/protocol.ts';
+import { hasInstructionHint, hasScareHint, isAuthUrlCandidate, looksRunnable, mightHoldSecret, needsCommandCheck } from '../shared/prefilter.ts';
+import { LIMITS, type AuthReply, type ClipboardReply, type ContentRequest, type LoginReply, type PageReply, type SecretsReply, type SupportReply } from '../shared/protocol.ts';
 import { DEFAULT_AI_SITES, sanitizeSettings, SETTINGS_KEY, type Settings } from '../shared/settings.ts';
 import { matchesSite } from '../shared/sites.ts';
 import { clip, displaySample } from '../shared/text.ts';
@@ -685,6 +685,71 @@ function checkLure(): void {
   });
 }
 
+// ---------------------------------------------------------------- fake support alerts (top frame)
+
+let supportTries = 0;
+let supportShown: 'none' | 'banner' | 'interstitial' = 'none';
+
+/** Has the page taken over the screen (full screen) or the mouse pointer? */
+function isTrapped(): boolean {
+  try {
+    return doc.fullscreenElement !== null || doc.pointerLockElement !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Give the screen, the pointer and the loudspeaker back to the person. */
+function release(): void {
+  try {
+    if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => undefined);
+  } catch {
+    // not in full screen any more
+  }
+  try {
+    if (doc.pointerLockElement) doc.exitPointerLock();
+  } catch {
+    // nothing to release
+  }
+  try {
+    for (const media of doc.querySelectorAll<HTMLMediaElement>('audio, video')) {
+      media.muted = true;
+      media.pause();
+    }
+  } catch {
+    // the alarm sound may be played another way; the warning says to close the tab
+  }
+}
+
+function checkSupport(): void {
+  if (!__TOP_FRAME__ || supportShown === 'interstitial' || supportTries >= 6 || !stillAlive()) return;
+  const trapped = isTrapped();
+  if (supportShown === 'banner' && !trapped) return;
+  const text = pageText(LIMITS.pageText);
+  if (!hasScareHint(text)) return;
+  supportTries++;
+  void ask<SupportReply>({ type: 'check-support', pageText: text, trapped }, PASSIVE_TIMEOUT_MS).then((reply) => {
+    const model = reply ? parseModel(reply.model) : null;
+    if (!reply || !model || reply.ui === 'none' || supportShown === 'interstitial') return;
+    if (reply.ui === 'interstitial') {
+      supportShown = 'interstitial';
+      release();
+      ui.modal(model, (id, h) => {
+        if (id === 'leave') {
+          leave();
+        } else if (id === 'continue') {
+          h.close();
+          tell({ type: 'ack', scope: 'support' });
+          report('supportScam', 'proceeded', model);
+        }
+      });
+    } else if (supportShown === 'none') {
+      supportShown = 'banner';
+      ui.banner(model);
+    }
+  });
+}
+
 // ---------------------------------------------------------------- wiring
 
 function poke(): void {
@@ -750,6 +815,9 @@ if (__TOP_FRAME__) {
       }).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });
     }
     for (const delay of [900, 4000, 10_000]) setTimeout(checkLure, delay);
+    for (const delay of [1500, 6000]) setTimeout(checkSupport, delay);
+    // A page that takes over the screen or the pointer is checked at that moment.
+    for (const type of ['fullscreenchange', 'pointerlockchange']) doc.addEventListener(type, checkSupport, true);
   };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

@@ -743,6 +743,24 @@ async function main(): Promise<void> {
       check('device-code interstitial: a deliberate hold lets the person continue', (await tab.ui()).modalText.trim() === '');
     });
 
+    await group('fake support alert', async () => {
+      await tab.goto(`${site}/fake-support.html`);
+      const banner = await tab.waitUi((v) => v.bannerText.includes('This alert is fake'), 'the fake support banner');
+      check('fake support alert: a banner on a page that says the computer is locked and gives a number', banner.modalText.trim() === '' && banner.bannerText.includes('Do not call the number'), banner.bannerText.slice(0, 200));
+      await tab.click('#scan');
+      await sleep(600);
+      const asked = await tab.ev<string>('String(document.body.dataset.fs)');
+      if (asked.startsWith('refused')) {
+        // Headless browsers do not grant full screen, so the page never takes over the screen here.
+        results.push(`SKIP  fake support alert in full screen: this browser refused full screen (${asked}); see docs/MANUAL_TEST.md`);
+        return;
+      }
+      const wall = await tab.waitUi((v) => v.modalText.includes('This alert is fake'), 'the fake support full-page warning');
+      await sleep(500);
+      const free = await tab.ev<boolean>('document.fullscreenElement === null');
+      check('fake support alert: a page that goes full screen is taken out of it and covered by the warning', free && wall.modalText.includes('out of full screen'), `full screen left: ${free}; ${wall.modalText.slice(0, 200)}`);
+    });
+
     await group('platform lure', async () => {
       let ok = false;
       for (const host of PLATFORM_HOSTS) {
