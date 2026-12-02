@@ -36,6 +36,8 @@ Where safetycatch-browser-extension goes after 0.1.0. Order within a section is 
 - **Clipboard address swapping** (crypto wallet addresses replaced on copy): compare what was selected with what was written when both look like wallet addresses.
 - **File-upload and "drag this file here" lures** (FileFix variants that use the file picker's address bar): warn when a page opens a file dialog right after copying text.
 
+- **Extension check, next steps.** A list of extension ids reported as malicious, from a source whose licence allows shipping it, downloaded only on request; a quiet reminder when an installed extension gains permissions (needs the `management` permission all the time, so only as an explicit opt-in).
+
 ## Explanations
 
 - **Small on-device model explanations.** Where the browser offers a built-in on-device language model, use it to explain in the person's own language what a blocked command would have done ("downloads a program from ... and runs it hidden"). Strictly local, optional, and never used to decide whether to block.

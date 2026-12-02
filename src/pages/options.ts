@@ -1,11 +1,14 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// Options page: protection switches, AI-chat site list, trusted sites,
-// language, export/import and a plain "what is stored" section.
+// Options page: protection switches, AI-chat site list, trusted sites, a check
+// of the other installed extensions, language, export/import and a plain
+// "what is stored" section.
 
 import { TRUST_DURATIONS } from '../shared/allowlist.ts';
+import { auditExtensions, type AuditItem } from '../shared/ext-audit.ts';
 import { HISTORY_CAP } from '../shared/history.ts';
+import type { Translate } from '../shared/i18n.ts';
 import { MODULE_IDS } from '../shared/modules.ts';
 import { DEFAULT_AI_SITES, exportSettings, LANGUAGE_CHOICES, MAX_IMPORT_CHARS, type Settings } from '../shared/settings.ts';
 import { applyI18n, el, formatTime, loadState, send, type Loaded } from './common.ts';
@@ -22,6 +25,76 @@ function flash(id: string, text: string): void {
   setTimeout(() => {
     if (node.textContent === text) node.textContent = '';
   }, 4000);
+}
+
+/** Chrome and Edge can show one extension on their extensions page; ids there are 32 letters a to p. */
+const CHROMIUM_ID_RE = /^[a-p]{32}$/;
+
+function auditRow(item: AuditItem, t: Translate): HTMLLIElement {
+  const row = el('li');
+  row.append(el('strong', item.enabled ? item.name : `${item.name} ${t('audit_off')}`), el('span', t(`audit_level_${item.level}`), `badge ${item.level}`));
+  if (item.reasons.length > 0) {
+    const reasons = el('ul');
+    for (const reason of item.reasons) reasons.append(el('li', t(`audit_r_${reason}`)));
+    row.append(reasons);
+  }
+  if (item.level !== 'ok' && CHROMIUM_ID_RE.test(item.id) && chrome.runtime.getURL('').startsWith('chrome-extension://')) {
+    const show = el('button', t('opt_audit_show'), 'plain');
+    show.type = 'button';
+    show.setAttribute('aria-label', `${t('opt_audit_show')}: ${item.name}`);
+    show.addEventListener('click', () => {
+      void chrome.tabs.create({ url: `chrome://extensions/?id=${item.id}` }).catch(() => {
+        show.hidden = true;
+      });
+    });
+    row.append(show);
+  }
+  return row;
+}
+
+/**
+ * Ask for the optional "management" permission, read the list of extensions once,
+ * give the permission back and show the result. Nothing is stored or sent.
+ */
+async function runAudit(t: Translate): Promise<void> {
+  const status = $('audit-status');
+  const list = $('audit-list');
+  list.replaceChildren();
+  $('audit-limits').hidden = true;
+  status.textContent = '';
+  let granted = false;
+  try {
+    granted = await chrome.permissions.request({ permissions: ['management'] });
+  } catch {
+    granted = false;
+  }
+  if (!granted) {
+    status.textContent = t('opt_audit_denied');
+    return;
+  }
+  let all: chrome.management.ExtensionInfo[] | null = null;
+  try {
+    all = await chrome.management.getAll();
+  } catch {
+    all = null;
+  }
+  try {
+    await chrome.permissions.remove({ permissions: ['management'] });
+  } catch {
+    // The permission then stays until the person removes it on the browser's extensions page.
+  }
+  if (!all) {
+    status.textContent = t('opt_audit_failed');
+    return;
+  }
+  const items = auditExtensions(all, chrome.runtime.id ?? '');
+  if (items.length === 0) {
+    status.textContent = t('opt_audit_none');
+    return;
+  }
+  status.textContent = t('opt_audit_summary', { count: items.length, flagged: items.filter((i) => i.level !== 'ok').length });
+  for (const item of items) list.append(auditRow(item, t));
+  $('audit-limits').hidden = false;
 }
 
 async function refresh(): Promise<void> {
@@ -123,6 +196,9 @@ function render(loaded: Loaded): void {
         flash('trust-status', t('opt_trust_invalid'));
       }
     });
+  });
+  $('audit-run').addEventListener('click', () => {
+    void runAudit(t);
   });
   language.addEventListener('change', () => {
     if (!current) return;

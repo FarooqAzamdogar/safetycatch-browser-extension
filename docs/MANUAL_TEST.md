@@ -113,3 +113,12 @@ The notice appears only on platform host names (shared AI chats, site builders, 
 ## What to record
 
 Browser and version, operating system, which sections passed, and for any failure the page, the step, what you expected and what happened. Never paste real secrets or real attack commands into an issue; describe them or split them up.
+
+## Check my other extensions
+
+1. Install two or three other extensions: one ordinary (a colour picker), one with access to all sites (an ad blocker), and load one unpacked folder in developer mode.
+2. Open the SafetyCatch settings page and press **Check now**. The browser asks for "Manage your apps, extensions, and themes". Press **Deny**: the page says the check was not allowed and lists nothing.
+3. Press **Check now** again and allow. Expected: the unpacked extension and the ad blocker are listed first with "Worth knowing" and their reasons; the colour picker says "Nothing unusual"; SafetyCatch itself and themes are not listed.
+4. Open the browser's extensions page, then SafetyCatch's details: the "Manage your apps, extensions, and themes" permission is **not** listed (it was given back).
+5. Chrome and Edge only: **Show in the browser** opens that extension's page. In Firefox the button is not shown.
+6. Switch the language to Urdu or Arabic and run the check again: the list reads right to left and the reasons are translated.

@@ -82,7 +82,7 @@ test('every key used in the source code exists in the catalog, and every catalog
   for (const m of source.matchAll(/\b(?:t|local|getMessage)\(\s*(?:`|')([a-zA-Z_]+)(?:`|')/g)) used.add(m[1] as string);
   for (const m of source.matchAll(/data-i18n(?:-label)?="([a-zA-Z_0-9]+)"/g)) used.add(m[1] as string);
   for (const m of source.matchAll(/'((?:paste|login|device|oauth|lure|ai|dl|level|scope|trust|btn|opt|unchecked)_[a-zA-Z0-9_]+)'/g)) used.add(m[1] as string);
-  const dynamic = keys.filter((k) => /^(mod|dur)_/.test(k) || ['extName', 'extDescription', 'ui_lang', 'ui_dir', 'lang_auto'].includes(k));
+  const dynamic = keys.filter((k) => /^(mod|dur|audit_r|audit_level)_/.test(k) || ['extName', 'extDescription', 'ui_lang', 'ui_dir', 'lang_auto'].includes(k));
   for (const key of used) assert.ok(key in english, `source uses "${key}" but the catalog has no such key`);
   for (const key of keys) assert.ok(used.has(key) || dynamic.includes(key), `catalog key "${key}" is not used anywhere`);
 });

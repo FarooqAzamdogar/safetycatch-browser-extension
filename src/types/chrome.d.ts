@@ -88,6 +88,27 @@ declare namespace chrome {
     const onCreatedNavigationTarget: Event<(details: TargetDetails) => void>;
   }
 
+  /** Present only while the optional "management" permission is held. */
+  namespace management {
+    interface ExtensionInfo {
+      id: string;
+      name: string;
+      type?: string;
+      enabled?: boolean;
+      installType?: string;
+      updateUrl?: string;
+      disabledReason?: string;
+      permissions?: string[];
+      hostPermissions?: string[];
+    }
+    function getAll(): Promise<ExtensionInfo[]>;
+  }
+
+  namespace permissions {
+    function request(permissions: { permissions?: string[] }): Promise<boolean>;
+    function remove(permissions: { permissions?: string[] }): Promise<boolean>;
+  }
+
   namespace downloads {
     interface DownloadItem {
       id: number;

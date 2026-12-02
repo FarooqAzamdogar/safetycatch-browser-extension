@@ -22,6 +22,8 @@ Blocklists miss new scam sites because attackers change addresses every few hour
 | **AI-chat paste guard** | You paste text that contains a password, API key, card or ID number into an AI chat | A dialog listing what was found (masked) | Holds the paste. Default: paste with the secrets replaced by `[REDACTED:type]`. Pasting everything needs a press-and-hold |
 | **Risky-download warning** | `Invoice.pdf.js`, `photo.jpg.scr`, a well-known program from the wrong site, an ad-click installer | A small window asking what to do | Pauses the download. Default: cancel. Continuing needs a press-and-hold |
 
+**Check my other extensions** (settings page, on request): lists the other extensions in the browser and points out the ones worth a second look, such as one the browser switched off after an update asked for more permissions, one installed by another program, or one that can read every site and its sign-in cookies. It reads permissions only and cannot tell whether an extension is honest.
+
 Every warning has a safe default, and every "go ahead anyway" needs deliberate friction: press and hold for a second and a half, or type a word. One reflexive click never dismisses a serious warning.
 
 ## Install (unpacked, for testing)
@@ -85,6 +87,7 @@ The store-ready policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
 | `webNavigation` | See how a tab reached a sign-in page (typed, link from another site, link from outside the browser) so device-code and app-approval warnings can be stronger when the arrival is suspicious |
 | `downloads` | See new downloads, pause a risky one and carry out your choice (continue, cancel, delete) |
 | `clipboardWrite` | Replace a dangerous copied command with a harmless note. The extension cannot **read** your clipboard |
+| `management` (optional) | Only for "Check my other extensions". Asked for when you press the button, used for one read of the extension list, and given back at once |
 | Site access to `http://*/*` and `https://*/*` | The protections work inside pages: the clipboard hooks, the password-box check and the warnings must run on whatever site an attack uses, which cannot be known in advance |
 
 Not requested: `tabs`, `scripting`, `notifications`, `clipboardRead`, `history`, `cookies`, `webRequest`, `activeTab`, native messaging. Details and browser warning texts: [docs/PERMISSIONS.md](docs/PERMISSIONS.md).

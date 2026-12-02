@@ -46,6 +46,8 @@ Nothing. The extension contains no code that makes network requests, and its sec
 
 Why each browser permission is needed is explained in [PERMISSIONS.md](PERMISSIONS.md). In particular, the extension cannot read your clipboard; it can only replace it.
 
+"Check my other extensions" reads the names and permissions of your other extensions once, when you press the button and allow it. The list is shown on the settings page only. It is not stored and not sent, and the permission is given back right after the read.
+
 ## Children
 
 The extension is suitable for all ages and collects no data from anyone.

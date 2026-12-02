@@ -62,6 +62,7 @@ Open source (Apache-2.0): [REPOSITORY URL]
 | webNavigation | Determines how a tab reached a device-code or app-approval sign-in page (typed, link from another site, external link) to decide how strong the warning should be. At most 6 addresses per tab are kept in memory only |
 | downloads | Detects new downloads, pauses risky ones (for example double extensions such as .pdf.js) and resumes, cancels or deletes according to the user's choice |
 | clipboardWrite | Replaces a dangerous command that a web page placed on the clipboard with a harmless note, and restores it only at the user's explicit request. The extension does not request clipboardRead |
+| management (optional) | Requested only when the user presses "Check now" under "Check my other extensions". Read once with `management.getAll()` to show which other extensions hold wide permissions or did not come from the store; the permission is removed again immediately. No extension is enabled, disabled or removed by SafetyCatch |
 | Host permissions (http, https) | Content scripts must run on any page because attack pages can be on any address: they hook clipboard writes made by the page, watch for password fields and draw the warnings. Page data is processed locally and never transmitted |
 | Remote code | None. All code is packaged; the CSP is `script-src 'self'` |
 

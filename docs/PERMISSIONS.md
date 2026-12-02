@@ -45,9 +45,17 @@ SafetyCatch asks for four permissions and for access to web pages. This page exp
 | `scripting` | Content scripts are declared statically in the manifest; nothing is injected at run time |
 | `notifications` | The download question is asked in a small extension window instead, which also allows the press-and-hold control |
 | `clipboardRead` | Not needed, and far too invasive |
-| `activeTab`, `offscreen`, `history`, `cookies`, `webRequest`, `declarativeNetRequest`, `nativeMessaging`, `management`, `identity` | Not needed for any current feature |
+| `activeTab`, `offscreen`, `history`, `cookies`, `webRequest`, `declarativeNetRequest`, `nativeMessaging`, `identity` | Not needed for any current feature |
 
-No optional permissions, no `externally_connectable`, no `web_accessible_resources`: web pages and other extensions cannot message the extension or load its files.
+## Optional: `management` (only for "Check my other extensions")
+
+- **Not granted at install.** The browser asks for it when the person presses "Check now" on the settings page. Browser wording: "Manage your apps, extensions, and themes".
+- **Why:** `management.getAll()` is the only way to read where the other extensions came from and which permissions they hold.
+- **What is done with it:** one read of the list. The result is shown on the settings page and is not stored, not sent, and not kept after the page is closed.
+- **Given back at once:** the page calls `permissions.remove` right after the read, whether or not the read worked. The next check asks again.
+- **Never used:** `setEnabled`, `uninstall` and the other calls that change extensions. The page only offers a link to the browser's own extensions page.
+
+No `externally_connectable`, no `web_accessible_resources`: web pages and other extensions cannot message the extension or load its files.
 
 ## Content security policy
 

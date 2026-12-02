@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { ICON_SIZES, iconPng } from '../scripts/icons.ts';
-import { buildManifest, EXTENSION_CSP, FIREFOX_ID, HOST_PERMISSIONS, PERMISSIONS, TARGETS } from '../scripts/manifest.ts';
+import { buildManifest, EXTENSION_CSP, FIREFOX_ID, HOST_PERMISSIONS, OPTIONAL_PERMISSIONS, PERMISSIONS, TARGETS } from '../scripts/manifest.ts';
 import { crc32, createZip, readZip } from '../scripts/zip.ts';
 
 const text = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -70,7 +70,10 @@ for (const target of TARGETS) {
     for (const banned of ['tabs', 'scripting', 'notifications', 'clipboardRead', 'history', 'cookies', 'webRequest', 'nativeMessaging', 'activeTab', 'offscreen', '<all_urls>']) {
       assert.equal(JSON.stringify(m).includes(`"${banned}"`), false, banned);
     }
-    for (const absent of ['optional_permissions', 'externally_connectable', 'web_accessible_resources', 'content_security_policy_sandbox', 'update_url']) assert.equal(absent in m, false, absent);
+    // One optional permission, asked for by a button and given back after use.
+    assert.deepEqual(m['optional_permissions'], ['management']);
+    assert.deepEqual([...OPTIONAL_PERMISSIONS], ['management']);
+    for (const absent of ['optional_host_permissions', 'externally_connectable', 'web_accessible_resources', 'content_security_policy_sandbox', 'update_url']) assert.equal(absent in m, false, absent);
   });
 
   test(`manifest (${target}): strict CSP, no remote code`, () => {

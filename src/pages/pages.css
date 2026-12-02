@@ -34,3 +34,9 @@ ul.recent time { display: block; }
 code { font-family: ui-monospace, Consolas, Menlo, monospace; }
 footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
 [hidden] { display: none !important; }
+ul.audit li { padding: 8px 0; }
+ul.audit .badge { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border: 2px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 700; }
+ul.audit .badge.review { border-color: var(--warn); }
+ul.audit .badge.ok { border-color: var(--ok); }
+ul.audit ul { margin: 4px 0; padding-inline-start: 20px; }
+ul.audit ul li { padding: 1px 0; border: 0; }

@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Check my other extensions** (settings page). Reads what the browser reports about the other installed extensions and points out the ones worth a second look: turned off by the browser after an update asked for more permissions, installed by another program, not updated from the store, able to control other tabs; and, as "worth knowing", access to every site, sign-in cookies, all requests, the clipboard, the history, local programs, the proxy or other extensions. Uses the optional `management` permission, asked for by the button and given back right after one read. Nothing is stored or sent. It reads permissions only: there is no list of known-bad extensions, and a clean result is not a guarantee (the page says so). Logic in `src/shared/ext-audit.ts`, 10 tests; the button itself needs a click on the browser's permission prompt and is covered by the manual test only.
+
 ### Changed
 
 - Switched from npm to pnpm 11 (`packageManager: pnpm@11.29.0`, `pnpm-lock.yaml`). pnpm keeps one shared copy of each package on disk and hard-links it into every project, which cut the suite's dependency footprint on a development PC. pnpm 11 is used because it is plain JavaScript; pnpm 12 ships an unsigned native executable. Dependency install scripts are not allowed to run (`pnpm-workspace.yaml`). Package scripts chain with `node --run`. The engine is now linked live (`link:../safetycatch-engine`) instead of copied.

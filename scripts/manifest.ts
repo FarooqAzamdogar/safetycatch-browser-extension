@@ -12,6 +12,12 @@ export const TARGETS: readonly Target[] = ['chrome', 'firefox'];
 /** Every permission is justified in docs/PERMISSIONS.md. Do not add one without updating it. */
 export const PERMISSIONS = ['storage', 'webNavigation', 'downloads', 'clipboardWrite'] as const;
 
+/**
+ * Asked for only when the person presses "Check my other extensions" on the settings page,
+ * and given back right after the check. See docs/PERMISSIONS.md.
+ */
+export const OPTIONAL_PERMISSIONS = ['management'] as const;
+
 /** Web pages only: no file://, ftp:// or browser pages. */
 export const HOST_PERMISSIONS = ['http://*/*', 'https://*/*'] as const;
 
@@ -44,6 +50,7 @@ export function buildManifest(target: Target, version: string): Record<string, u
     action: { default_title: 'SafetyCatch', default_popup: 'popup.html', default_icon: icons },
     options_ui: { page: 'options.html', open_in_tab: true },
     permissions: [...PERMISSIONS],
+    optional_permissions: [...OPTIONAL_PERMISSIONS],
     host_permissions: [...HOST_PERMISSIONS],
     content_scripts: [
       // Page-world clipboard hooks first, then the content scripts that own the logic: the full one
