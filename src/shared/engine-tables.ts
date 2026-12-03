@@ -59,6 +59,8 @@ export const PLATFORM_HINTS: ReadonlyArray<readonly [string, ...string[]]> = [
   ["telegra.ph"],
   ["te.legra.ph"],
   ["myshopify.com"],
+  ["lovable.app"],
+  ["csb.app"],
   ["github.io"],
   ["raw.githubusercontent.com"],
   ["gist.githubusercontent.com"],
